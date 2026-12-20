@@ -31,7 +31,7 @@ fun Navigation(
         }
         
         EconomicsTask.entries.forEach { task ->
-            composable("economics/${task.name}") { EconomicsScreen(task) }
+            composable(task.route) { EconomicsScreen(task) }
         }
 
         composable(Screen.Raid.route) {

@@ -28,7 +28,7 @@ data class MenuItem(
 fun MainScreen(
     onNavigate: (String) -> Unit
 ) {
-    val menuItems = EconomicsTask.entries.map { MenuItem(it.title, "economics/${it.name}") }
+    val menuItems = EconomicsTask.entries.map { MenuItem(it.title, it.route) }
 
     ScalingLazyColumn(
         modifier = Modifier.fillMaxSize(),
