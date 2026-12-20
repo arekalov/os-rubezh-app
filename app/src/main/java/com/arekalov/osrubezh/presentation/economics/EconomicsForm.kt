@@ -14,6 +14,9 @@ internal data class FormField(
     val options: List<String> = emptyList(), val decimal: Boolean = true
 )
 
+private val subcontractorCountRange = 0..7
+private val pertCountRange = 1..7
+
 internal fun fieldsFor(task: EconomicsTask, values: Map<String, String>): List<FormField> = buildList {
     fun number(key: String, label: String, default: String = "", decimal: Boolean = true) {
         add(FormField(key, label, default, decimal = decimal))
@@ -21,6 +24,10 @@ internal fun fieldsFor(task: EconomicsTask, values: Map<String, String>): List<F
     fun choice(key: String, label: String, vararg options: String): String {
         add(FormField(key, label, options.first(), options.toList()))
         return values[key] ?: options.first()
+    }
+    fun count(label: String, default: String, range: IntRange): Int {
+        number("count", label, default, decimal = false)
+        return (values["count"] ?: default).toIntOrNull()?.takeIf { it in range } ?: 0
     }
     fun year() = number("year", "Год", "2025", false)
     fun accredited() = choice("it", "IT-регистрация", "Нет", "Есть")
@@ -31,7 +38,7 @@ internal fun fieldsFor(task: EconomicsTask, values: Map<String, String>): List<F
             year()
             number("price", "Цена ПО, руб.")
             choice("vat", "Цена ПО", "Включая НДС", "Без НДС")
-            val count = choice("count", "Субподрядчиков", "4", "3", "2", "1", "0").toInt()
+            val count = count("Субподрядчиков (0–7)", "4", subcontractorCountRange)
             repeat(count) { i ->
                 choice("kind$i", "Услуги ${i+1}", "С НДС", "Без НДС", "Где НДС", "Не облагаются")
                 number("expense$i", "Сумма ${i+1}, руб.")
@@ -39,7 +46,7 @@ internal fun fieldsFor(task: EconomicsTask, values: Map<String, String>): List<F
         }
         EconomicsTask.PERT -> {
             number("rate", "Стоимость чел.ч, руб.")
-            val count = choice("count", "Требований", "3", "4", "5", "1", "2").toInt()
+            val count = count("Требований (1–7)", "3", pertCountRange)
             repeat(count) { i ->
                 number("o$i", "FR${i+1}: O (оптим.)")
                 number("m$i", "FR${i+1}: M (вероятн.)")
@@ -102,10 +109,17 @@ internal fun solveEconomicsTask(task: EconomicsTask, inputs: Map<String, String>
         require(value <= Int.MAX_VALUE && value == value.toInt().toDouble()) { "Введите целое число" }
         return value.toInt()
     }
+    fun count(range: IntRange): Int {
+        val count = v["count"]?.toIntOrNull()
+        require(count != null && count in range) {
+            "Введите количество от ${range.first} до ${range.last}"
+        }
+        return count
+    }
     val result = when (task) {
         EconomicsTask.TAX -> EconomicsCalculator.tax(integer("year"), v["it"] == "Есть",
             v["mode"] == "Налог на прибыль", number("price"), v["vat"] == "Включая НДС",
-            List(integer("count")) { i ->
+            List(count(subcontractorCountRange)) { i ->
                 val kind = when (v["kind$i"]) {
                     "Без НДС" -> VatKind.EXCLUDED
                     "Где НДС" -> VatKind.VAT_ONLY
@@ -115,7 +129,7 @@ internal fun solveEconomicsTask(task: EconomicsTask, inputs: Map<String, String>
                 Expense(number("expense$i"), kind)
             })
         EconomicsTask.PERT -> EconomicsCalculator.pert(number("rate"),
-            List(integer("count")) { i ->
+            List(count(pertCountRange)) { i ->
                 PertEstimate(number("o$i"), number("m$i"), number("p$i"))
             })
         EconomicsTask.REFUND -> EconomicsCalculator.refund(number("contract"), number("deposit"),
@@ -124,11 +138,12 @@ internal fun solveEconomicsTask(task: EconomicsTask, inputs: Map<String, String>
         EconomicsTask.SPRINT -> {
             // Column H in sheet 4 uses the given rate for vacation losses, including a team rate.
             val rate = if ("velocity" in v) number("velocity") else number("individual")
-            val teamRate = if ("velocity" in v) rate else number("developers") * rate
+            val developers = if ("velocity" in v) null else integer("developers")
+            val teamRate = if (developers == null) rate else developers * rate
             EconomicsCalculator.sprint(v["mode"] == "Спринты", number("target"),
                 teamRate, rate, optional("vacation"), number("added"), optional("difficult"),
                 optional("extra"), optional("refactor"), optional("after"),
-                if ("newAdded" in v) number("newAdded") else null)
+                if ("newAdded" in v) number("newAdded") else null, developers)
         }
         EconomicsTask.BONUS -> EconomicsCalculator.bonus(integer("year"), v["it"] == "Есть",
             number("bonus"), number("paid"))

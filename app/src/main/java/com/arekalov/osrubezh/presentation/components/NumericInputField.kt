@@ -1,10 +1,8 @@
 package com.arekalov.osrubezh.presentation.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -16,6 +14,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
@@ -32,7 +31,8 @@ fun NumericInputField(
     label: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    decimal: Boolean = false
+    decimal: Boolean = false,
+    groupThousands: Boolean = true
 ) {
     Box(
         modifier = modifier
@@ -53,10 +53,12 @@ fun NumericInputField(
         BasicTextField(
             value = value,
             onValueChange = { newValue ->
-                if (if (decimal) newValue.matches(Regex("[0-9]*[.,]?[0-9]*")) else newValue.all { it.isDigit() }) {
-                    onValueChange(newValue)
+                val raw = newValue.filterNot { it == ' ' || it == '\u00A0' || it == '\u202F' }
+                if (if (decimal) raw.matches(Regex("[0-9]*[.,]?[0-9]*")) else raw.all { it.isDigit() }) {
+                    onValueChange(raw)
                 }
             },
+            visualTransformation = if (groupThousands) ThousandsVisualTransformation else VisualTransformation.None,
             enabled = enabled,
             textStyle = TextStyle(
                 color = MaterialTheme.colors.onSurface,
@@ -95,7 +97,7 @@ fun NumericInputFieldFilledPreview() {
     OsrubezhTheme {
         Box(modifier = Modifier.padding(16.dp)) {
             NumericInputField(
-                value = "123",
+                value = "1234567",
                 onValueChange = {},
                 label = "Введите число"
             )

@@ -3,7 +3,11 @@ package com.arekalov.osrubezh
 import com.arekalov.osrubezh.presentation.economics.EconomicsTask
 import com.arekalov.osrubezh.presentation.economics.fieldsFor
 import com.arekalov.osrubezh.presentation.economics.solveEconomicsTask
+import com.arekalov.osrubezh.presentation.main.mainMenuItems
+import com.arekalov.osrubezh.presentation.navigation.Screen
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -40,13 +44,20 @@ class EconomicsFormTest {
             val options = fields.getValue(key).options
             assertTrue("Missing option $value for $key", options.isEmpty() || value in options)
         }
-        assertEquals(expected, solveEconomicsTask(task, inputs).answer, 0.0001)
+        val result = solveEconomicsTask(task, inputs)
+        assertEquals(expected, result.answer, 0.0001)
+        assertTrue(result.details.all { it.formula.isNotBlank() })
+        assertTrue(result.details.last().substitution?.isNotBlank() == true)
+        assertEquals(result.answer, result.details.last().value, 0.0001)
     }
 
     @Test fun fiveMenuDestinations() {
         assertEquals(listOf("1. НДС / прибыль", "2. PERT", "3. Задаток / пени",
             "4. Спринты", "5. Премия"), EconomicsTask.entries.map { it.title })
         assertEquals(5, EconomicsTask.entries.map { it.route }.toSet().size)
+        assertEquals("Шпаргалка", mainMenuItems.first().title)
+        assertEquals(Screen.CheatSheet.route, mainMenuItems.first().route)
+        assertEquals(EconomicsTask.entries.map { it.route }, mainMenuItems.drop(1).map { it.route })
     }
 
     // Original examples from the supplied V17 workbook.
@@ -139,5 +150,58 @@ class EconomicsFormTest {
             "mode" to "Исходный бэклог", "target" to "9", "vacationMode" to "Нет",
             "difficultMode" to "Нет", "refactorMode" to "Нет", "changeMode" to "Нет")
         assertEquals(810.0, solveEconomicsTask(EconomicsTask.SPRINT, inputs).answer, 0.0001)
+    }
+
+    @Test fun sevenSubcontractorsCanBeEntered() {
+        val inputs = mapOf(
+            "price" to "600000", "count" to "7",
+            "expense0" to "120000", "kind1" to "Без НДС", "expense1" to "50000",
+            "kind2" to "Где НДС", "expense2" to "6000",
+            "kind3" to "Не облагаются", "expense3" to "10000",
+            "expense4" to "24000", "kind5" to "Без НДС", "expense5" to "15000",
+            "kind6" to "Где НДС", "expense6" to "1000"
+        )
+        val fields = fieldsFor(EconomicsTask.TAX, inputs)
+        assertTrue(fields.single { it.key == "count" }.options.isEmpty())
+        assertFalse(fields.single { it.key == "count" }.decimal)
+        assertEquals(7, fields.count { it.key.startsWith("expense") })
+        assertFormAnswer(EconomicsTask.TAX, 56000.0, inputs)
+        assertFormAnswer(EconomicsTask.TAX, 67500.0, inputs + ("mode" to "Налог на прибыль"))
+    }
+
+    @Test fun sevenPertRequirementsCanBeEntered() {
+        val inputs = buildMap {
+            put("rate", "1000")
+            put("count", "7")
+            repeat(7) { index ->
+                put("o$index", "1")
+                put("m$index", "2")
+                put("p$index", "4")
+            }
+        }
+        val fields = fieldsFor(EconomicsTask.PERT, inputs)
+        assertTrue(fields.single { it.key == "count" }.options.isEmpty())
+        assertFalse(fields.single { it.key == "count" }.decimal)
+        assertEquals(7, fields.count { it.key.startsWith("o") })
+        assertFormAnswer(EconomicsTask.PERT, 17812.0, inputs)
+    }
+
+    @Test fun invalidCountsAreSafeWhileEditingAndPreventCalculation() {
+        listOf("", "8", "999999999999999", "-1", "2.5").forEach { count ->
+            val taxInputs = mapOf("price" to "100000", "count" to count)
+            assertFalse(fieldsFor(EconomicsTask.TAX, taxInputs).any { it.key.startsWith("expense") })
+            assertThrows(IllegalArgumentException::class.java) {
+                solveEconomicsTask(EconomicsTask.TAX, taxInputs)
+            }
+            val pertInputs = mapOf("rate" to "1000", "count" to count)
+            assertFalse(fieldsFor(EconomicsTask.PERT, pertInputs).any { it.key.startsWith("o") })
+            assertThrows(IllegalArgumentException::class.java) {
+                solveEconomicsTask(EconomicsTask.PERT, pertInputs)
+            }
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            solveEconomicsTask(EconomicsTask.PERT, mapOf("rate" to "1000", "count" to "0"))
+        }
+        assertFormAnswer(EconomicsTask.TAX, 100000.0, mapOf("price" to "600000", "count" to "0"))
     }
 }

@@ -26,7 +26,7 @@ class EconomicsCalculatorTest {
             PertEstimate(6.0, 12.0, 24.0), PertEstimate(10.0, 20.0, 40.0),
             PertEstimate(3.0, 6.0, 9.0)))
         assertAnswer(197835.0, result)
-        assertEquals(197834.653856416, result.details.last().second, 0.00001)
+        assertEquals(197834.653856416, result.details.single { it.label == "Стоимость до округления" }.value, 0.00001)
     }
 
     @Test fun refundMatchesSheet3() {

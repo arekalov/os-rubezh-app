@@ -8,6 +8,7 @@ import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
 import com.arekalov.osrubezh.presentation.disk.DiskScreen
 import com.arekalov.osrubezh.presentation.economics.EconomicsScreen
 import com.arekalov.osrubezh.presentation.economics.EconomicsTask
+import com.arekalov.osrubezh.presentation.economics.reference.CheatSheetScreen
 import com.arekalov.osrubezh.presentation.fcfs.FCFSScreen
 import com.arekalov.osrubezh.presentation.main.MainScreen
 import com.arekalov.osrubezh.presentation.numa.NUMAScreen
@@ -30,6 +31,10 @@ fun Navigation(
             )
         }
         
+        composable(Screen.CheatSheet.route) {
+            CheatSheetScreen()
+        }
+
         EconomicsTask.entries.forEach { task ->
             composable(task.route) { EconomicsScreen(task) }
         }

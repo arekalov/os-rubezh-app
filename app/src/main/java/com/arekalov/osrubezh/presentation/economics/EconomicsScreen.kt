@@ -51,7 +51,7 @@ fun EconomicsScreen(task: EconomicsTask) {
                     Text(field.label, style = MaterialTheme.typography.caption1)
                     if (field.options.isEmpty()) {
                         NumericInputField(value, { update(field.key, it) }, "Введите число",
-                            decimal = field.decimal)
+                            decimal = field.decimal, groupThousands = field.key != "year")
                     } else {
                         Chip(
                             onClick = {
@@ -90,8 +90,15 @@ fun EconomicsScreen(task: EconomicsTask) {
                 })
             }
             if (showDetails) {
-                answer.details.forEach { (label, value) ->
-                    item { ResultCard(label, NumberFormatter.format(value)) }
+                answer.details.forEach { step ->
+                    item {
+                        val content = listOfNotNull(
+                            step.formula,
+                            step.substitution,
+                            "= ${NumberFormatter.format(step.value)}"
+                        ).joinToString("\n")
+                        ResultCard(step.label, content)
+                    }
                 }
             }
         }

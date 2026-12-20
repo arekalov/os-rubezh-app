@@ -23,13 +23,13 @@ object NumberFormatter {
         return if (number == number.toLong().toDouble()) {
             formatter.format(number.toLong())
         } else {
-            val df = DecimalFormat("#,###.#######").apply {
+            val df = DecimalFormat("#,##0.#######").apply {
                 decimalFormatSymbols = DecimalFormatSymbols(Locale.getDefault()).apply {
                     groupingSeparator = ' '
                     decimalSeparator = '.'
                 }
             }
-            df.format(number).trimEnd('0').trimEnd('.')
+            df.format(number)
         }
     }
 }

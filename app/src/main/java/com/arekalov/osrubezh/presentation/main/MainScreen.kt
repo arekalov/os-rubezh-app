@@ -18,18 +18,20 @@ import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.items
 import com.arekalov.osrubezh.presentation.theme.OsrubezhTheme
 import com.arekalov.osrubezh.presentation.economics.EconomicsTask
+import com.arekalov.osrubezh.presentation.navigation.Screen
 
 data class MenuItem(
     val title: String,
     val route: String
 )
 
+internal val mainMenuItems = listOf(MenuItem("Шпаргалка", Screen.CheatSheet.route)) +
+    EconomicsTask.entries.map { MenuItem(it.title, it.route) }
+
 @Composable
 fun MainScreen(
     onNavigate: (String) -> Unit
 ) {
-    val menuItems = EconomicsTask.entries.map { MenuItem(it.title, it.route) }
-
     ScalingLazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
@@ -51,7 +53,7 @@ fun MainScreen(
             )
         }
         
-        items(menuItems) { item ->
+        items(mainMenuItems) { item ->
             Chip(
                 onClick = { onNavigate(item.route) },
                 label = {
