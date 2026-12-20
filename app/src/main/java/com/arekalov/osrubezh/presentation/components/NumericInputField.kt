@@ -31,7 +31,8 @@ fun NumericInputField(
     onValueChange: (String) -> Unit,
     label: String,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    decimal: Boolean = false
 ) {
     Box(
         modifier = modifier
@@ -52,7 +53,7 @@ fun NumericInputField(
         BasicTextField(
             value = value,
             onValueChange = { newValue ->
-                if (newValue.isEmpty() || newValue.all { it.isDigit() }) {
+                if (if (decimal) newValue.matches(Regex("[0-9]*[.,]?[0-9]*")) else newValue.all { it.isDigit() }) {
                     onValueChange(newValue)
                 }
             },
@@ -63,7 +64,7 @@ fun NumericInputField(
                 textAlign = TextAlign.Start
             ),
             keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Number
+                keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number
             ),
             singleLine = true,
             cursorBrush = SolidColor(MaterialTheme.colors.primary),

@@ -17,6 +17,7 @@ import androidx.wear.compose.material.ScalingLazyColumn
 import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.items
 import com.arekalov.osrubezh.presentation.theme.OsrubezhTheme
+import com.arekalov.osrubezh.presentation.economics.EconomicsTask
 
 data class MenuItem(
     val title: String,
@@ -27,13 +28,7 @@ data class MenuItem(
 fun MainScreen(
     onNavigate: (String) -> Unit
 ) {
-    val menuItems = listOf(
-        MenuItem("RAID", "raid"),
-        MenuItem("Указатели", "pointers"),
-        MenuItem("Жесткий диск", "disk"),
-        MenuItem("NUMA", "numa"),
-        MenuItem("FCFS", "fcfs")
-    )
+    val menuItems = EconomicsTask.entries.map { MenuItem(it.title, "economics/${it.name}") }
 
     ScalingLazyColumn(
         modifier = Modifier.fillMaxSize(),
