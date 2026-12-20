@@ -22,12 +22,12 @@ jobs:
           java-version: '21'
           cache: gradle
 
-      - name: Test and build APK
-        run: bash gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug
+      - name: Test and build release APK
+        run: bash gradlew --no-daemon :app:testReleaseUnitTest :app:assembleRelease
 
-      - name: Upload installable APK
+      - name: Upload APK for release signing
         uses: actions/upload-artifact@v4
         with:
-          name: os-rubezh-economics-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: os-rubezh-economics-release-unsigned
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
