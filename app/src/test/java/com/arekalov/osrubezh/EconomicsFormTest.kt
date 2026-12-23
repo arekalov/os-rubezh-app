@@ -127,6 +127,27 @@ class EconomicsFormTest {
             "year" to "2024", "bonus" to "110000", "paid" to "2175000"))
     }
 
+    @Test fun progressiveBonusIsEnabledByDefaultAndCanBeDisabled() {
+        val inputs = mapOf("year" to "2026", "it" to "Есть", "bonus" to "174000", "paid" to "2879000")
+        val field = fieldsFor(EconomicsTask.BONUS, inputs).single { it.key == "progressiveNdfl" }
+        assertTrue(field.checkbox)
+        assertEquals("true", field.default)
+        assertFormAnswer(EconomicsTask.BONUS, 277871.50588235294, inputs)
+        assertFormAnswer(EconomicsTask.BONUS, 271694.0, inputs + ("progressiveNdfl" to "false"))
+    }
+
+    @Test fun insuranceRateSelectorIsOnlyAvailableIn2026() {
+        val inputs = mapOf("year" to "2026", "it" to "Есть", "bonus" to "85000", "paid" to "2929000")
+        val field = fieldsFor(EconomicsTask.BONUS, inputs).single { it.key == "insuranceRate2026" }
+        assertEquals(listOf("15,1%", "15%"), field.options)
+        assertEquals("15,1%", field.default)
+        assertFormAnswer(EconomicsTask.BONUS, 135786.0, inputs + ("insuranceRate2026" to "15%"))
+        for (year in listOf("2023", "2024", "2025")) {
+            assertFalse(fieldsFor(EconomicsTask.BONUS, inputs + ("year" to year))
+                .any { it.key == "insuranceRate2026" })
+        }
+    }
+
     // Additional combinations recalculated in a copy of the workbook.
     @Test fun prepaymentRefund() {
         assertFormAnswer(EconomicsTask.REFUND, 986800.0, refund + ("asset" to "Предоплата"))

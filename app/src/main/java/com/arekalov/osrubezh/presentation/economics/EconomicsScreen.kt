@@ -11,9 +11,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material.Chip
+import androidx.wear.compose.material.Icon
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.ScalingLazyColumn
 import androidx.wear.compose.material.Text
+import androidx.wear.compose.material.ToggleChip
+import androidx.wear.compose.material.ToggleChipDefaults
 import com.arekalov.osrubezh.data.calculator.EconomicsResult
 import com.arekalov.osrubezh.presentation.components.CalculatorButton
 import com.arekalov.osrubezh.presentation.components.NumericInputField
@@ -47,7 +50,18 @@ fun EconomicsScreen(task: EconomicsTask) {
         fields.forEach { field ->
             item(key = field.key) {
                 val value = inputs[field.key] ?: field.default
-                Column {
+                if (field.checkbox) {
+                    val checked = value == "true"
+                    ToggleChip(
+                        checked = checked,
+                        onCheckedChange = { update(field.key, it.toString()) },
+                        label = { Text(field.label) },
+                        toggleControl = {
+                            Icon(ToggleChipDefaults.checkboxIcon(checked), contentDescription = null)
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else Column {
                     Text(field.label, style = MaterialTheme.typography.caption1)
                     if (field.options.isEmpty()) {
                         NumericInputField(value, { update(field.key, it) }, "Введите число",

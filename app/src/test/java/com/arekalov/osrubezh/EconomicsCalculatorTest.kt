@@ -50,6 +50,39 @@ class EconomicsCalculatorTest {
     }
 
     @Test fun bonusMatchesSheet5() {
-        assertAnswer(271694.0, EconomicsCalculator.bonus(2026, true, 174000.0, 2879000.0))
+        assertAnswer(271694.0, EconomicsCalculator.bonus(2026, true, 174000.0, 2879000.0,
+            progressiveNdfl = false))
+    }
+
+    @Test fun progressiveBonusCrossesEachAnnualTaxThreshold() {
+        val cases = listOf(
+            Triple(2024, 4_950_000.0, 86_000.0),
+            Triple(2025, 2_350_000.0, 86_000.0),
+            Triple(2026, 4_950_000.0, 83_500.0),
+            Triple(2026, 19_950_000.0, 81_000.0),
+            Triple(2026, 49_950_000.0, 79_000.0)
+        )
+        for ((year, paid, net) in cases) {
+            val result = EconomicsCalculator.bonus(year, false, net, paid)
+            assertEquals(100_000.0, result.details.single { it.label == "Премия с НДФЛ" }.value, 0.00001)
+            assertEquals(100_000.0 - net, result.details.single { it.label == "НДФЛ с премии" }.value, 0.00001)
+            assertEquals(2, result.details.count { it.label.startsWith("Часть премии, НДФЛ") })
+        }
+    }
+
+    @Test fun contributionBaseCannotExceedGrossBonus() {
+        val result = EconomicsCalculator.bonus(2026, false, 86_000.0, 2_350_000.0)
+        assertEquals(100_000.0, result.details.single { it.label == "Часть в пределах" }.value, 0.00001)
+        assertEquals(0.0, result.details.single { it.label == "Часть сверх базы" }.value, 0.00001)
+        assertAnswer(158_600.0, result)
+    }
+
+    @Test fun alternative2026RateAppliesToTheRelevantInsuranceBracket() {
+        assertAnswer(135847.0, EconomicsCalculator.bonus(2026, true, 85000.0, 2929000.0))
+        assertAnswer(135786.0, EconomicsCalculator.bonus(2026, true, 85000.0, 2929000.0, rate2026 = 0.15))
+        assertAnswer(149511.0, EconomicsCalculator.bonus(2026, false, 85000.0, 2929000.0))
+        assertAnswer(149450.0, EconomicsCalculator.bonus(2026, false, 85000.0, 2929000.0, rate2026 = 0.15))
+        val originalRate = EconomicsCalculator.bonus(2025, false, 85000.0, 2929000.0).answer
+        assertAnswer(originalRate, EconomicsCalculator.bonus(2025, false, 85000.0, 2929000.0, rate2026 = 0.15))
     }
 }

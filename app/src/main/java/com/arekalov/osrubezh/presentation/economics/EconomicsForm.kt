@@ -11,7 +11,8 @@ enum class EconomicsTask(val title: String) {
 
 internal data class FormField(
     val key: String, val label: String, val default: String = "",
-    val options: List<String> = emptyList(), val decimal: Boolean = true
+    val options: List<String> = emptyList(), val decimal: Boolean = true,
+    val checkbox: Boolean = false
 )
 
 private val subcontractorCountRange = 0..7
@@ -88,10 +89,15 @@ internal fun fieldsFor(task: EconomicsTask, values: Map<String, String>): List<F
             }
         }
         EconomicsTask.BONUS -> {
-            accredited()
-            choice("year", "Год", "2025", "2026", "2023", "2024")
+            val isIt = accredited() == "Есть"
+            val selectedYear = choice("year", "Год", "2025", "2026", "2023", "2024")
+            if (selectedYear == "2026") {
+                choice("insuranceRate2026", if (isIt) "Взносы до базы" else "Взносы сверх базы",
+                    "15,1%", "15%")
+            }
+            add(FormField("progressiveNdfl", "Прогрессивный НДФЛ", "true", checkbox = true))
             number("bonus", "Премия на руки, руб.")
-            number("paid", "Уже выплачено за год, руб.")
+            number("paid", "Уже начислено за год, руб. (до НДФЛ)")
         }
     }
 }
@@ -146,7 +152,9 @@ internal fun solveEconomicsTask(task: EconomicsTask, inputs: Map<String, String>
                 if ("newAdded" in v) number("newAdded") else null, developers)
         }
         EconomicsTask.BONUS -> EconomicsCalculator.bonus(integer("year"), v["it"] == "Есть",
-            number("bonus"), number("paid"))
+            number("bonus"), number("paid"),
+            progressiveNdfl = v["progressiveNdfl"] == "true",
+            rate2026 = if (v["insuranceRate2026"] == "15%") 0.15 else 0.151)
     }
     require(result.answer.isFinite()) { "Результат выходит за допустимые пределы" }
     return result

@@ -217,8 +217,49 @@ object EconomicsCalculator {
         ), if (findSprints) "спринтов" else "SP")
     }
 
-    // Sheet 5, E16:E26. Preserve the spreadsheet's 13% NDFL and base formula.
-    fun bonus(year: Int, accredited: Boolean, netBonus: Double, alreadyPaid: Double): EconomicsResult {
+    private data class IncomeTaxBracket(val upperLimit: Double, val rate: Double)
+
+    private fun incomeTaxBrackets(year: Int, progressive: Boolean): List<IncomeTaxBracket> =
+        when {
+            !progressive || year <= 2023 -> listOf(IncomeTaxBracket(Double.POSITIVE_INFINITY, 0.13))
+            year == 2024 -> listOf(
+                IncomeTaxBracket(5_000_000.0, 0.13),
+                IncomeTaxBracket(Double.POSITIVE_INFINITY, 0.15)
+            )
+            else -> listOf(
+                IncomeTaxBracket(2_400_000.0, 0.13),
+                IncomeTaxBracket(5_000_000.0, 0.15),
+                IncomeTaxBracket(20_000_000.0, 0.18),
+                IncomeTaxBracket(50_000_000.0, 0.20),
+                IncomeTaxBracket(Double.POSITIVE_INFINITY, 0.22)
+            )
+        }
+
+    private fun grossBonusParts(year: Int, progressive: Boolean, netBonus: Double,
+                                alreadyPaid: Double): List<EconomicsStep> = buildList {
+        var remainingNet = netBonus
+        var cumulativeGross = alreadyPaid
+        for ((upperLimit, rate) in incomeTaxBrackets(year, progressive)) {
+            if (remainingNet <= 0.0) break
+            val availableGross = maxOf(upperLimit - cumulativeGross, 0.0)
+            if (availableGross == 0.0) continue
+
+            // The input is a net bonus. Consume the net capacity of each annual tax bracket.
+            val netPart = minOf(remainingNet, availableGross * (1 - rate))
+            val grossPart = netPart / (1 - rate)
+            val ratePercent = format(rate * 100)
+            val limit = if (upperLimit.isFinite()) format(upperLimit) else "без ограничения"
+            add(EconomicsStep("Часть премии, НДФЛ $ratePercent%",
+                "Лимит $limit\nЧасть на руки / (1 − ставка / 100)", grossPart,
+                "${format(netPart)} / (1 − $ratePercent / 100)"))
+            cumulativeGross += grossPart
+            remainingNet -= netPart
+        }
+    }
+
+    // Sheet 5, E16:E26, with optional progressive NDFL and a selectable 2026 insurance rate.
+    fun bonus(year: Int, accredited: Boolean, netBonus: Double, alreadyPaid: Double,
+              progressiveNdfl: Boolean = true, rate2026: Double = 0.151): EconomicsResult {
         val base = when (year) {
             2023 -> 1917000.0
             2024 -> 2225000.0
@@ -226,22 +267,27 @@ object EconomicsCalculator {
             2026 -> 2979000.0
             else -> error("В таблице есть база только за 2023–2026 гг.")
         }
-        val gross = netBonus / 0.87
-        val within = maxOf(base - alreadyPaid, 0.0)
+        require(rate2026 == 0.151 || rate2026 == 0.15) { "Выберите ставку 15,1% или 15%" }
+        val bonusParts = grossBonusParts(year, progressiveNdfl, netBonus, alreadyPaid)
+        val gross = bonusParts.sumOf { it.value }
+        val within = minOf(gross, maxOf(base - alreadyPaid, 0.0))
         val over = gross - within
-        val rateWithin = if (accredited) { if (year <= 2025) 0.076 else 0.151 } else 0.30
-        val rateOver = if (accredited) { if (year <= 2024) 0.0 else 0.076 } else 0.151
+        val selectedRate = if (year == 2026) rate2026 else 0.151
+        val rateWithin = if (accredited) { if (year <= 2025) 0.076 else selectedRate } else 0.30
+        val rateOver = if (accredited) { if (year <= 2024) 0.0 else 0.076 } else selectedRate
         val contributionWithin = within * rateWithin
         val contributionOver = over * rateOver
         val total = gross + contributionWithin + contributionOver
         val vat = vatRate(year)
         val answer = total * (1 + vat)
-        return EconomicsResult(answer, listOf(
-            EconomicsStep("Премия с НДФЛ", "Премия на руки / (1 − 13 / 100)", gross,
-                "${format(netBonus)} / 0,87"),
+        return EconomicsResult(answer, bonusParts + listOf(
+            EconomicsStep("Премия с НДФЛ", "Σ частей премии до НДФЛ", gross,
+                sumExpression(bonusParts)),
+            EconomicsStep("НДФЛ с премии", "Премия с НДФЛ − премия на руки", gross - netBonus,
+                "${format(gross)} − ${format(netBonus)}"),
             EconomicsStep("Предельная база", "База ФОТ за $year", base),
-            EconomicsStep("Часть в пределах", "max(база − уже выплачено, 0)", within,
-                "max(${format(base)} − ${format(alreadyPaid)}, 0)"),
+            EconomicsStep("Часть в пределах", "min(премия с НДФЛ, max(база − уже начислено, 0))", within,
+                "min(${format(gross)}, max(${format(base)} − ${format(alreadyPaid)}, 0))"),
             EconomicsStep("Часть сверх базы", "Премия с НДФЛ − часть в пределах", over,
                 "${format(gross)} − ${format(within)}"),
             EconomicsStep("Взносы до предела", "Часть в пределах × ставка / 100", contributionWithin,
