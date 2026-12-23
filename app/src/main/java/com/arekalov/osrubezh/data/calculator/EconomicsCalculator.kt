@@ -21,7 +21,7 @@ data class Expense(val amount: Double, val kind: VatKind)
 data class PertEstimate(val optimistic: Double, val likely: Double, val pessimistic: Double)
 
 object EconomicsCalculator {
-    private fun format(value: Double): String = NumberFormatter.formatTwoDecimals(value)
+    private fun format(value: Double): String = NumberFormatter.format(value)
 
     private fun sumExpression(steps: List<EconomicsStep>): String =
         steps.joinToString(" + ") { format(it.value) }.ifEmpty { "0" }
