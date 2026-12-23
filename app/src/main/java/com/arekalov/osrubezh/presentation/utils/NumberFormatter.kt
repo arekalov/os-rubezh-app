@@ -1,5 +1,7 @@
 package com.arekalov.osrubezh.presentation.utils
 
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
@@ -31,5 +33,17 @@ object NumberFormatter {
             }
             df.format(number)
         }
+    }
+
+    fun formatTwoDecimals(number: Double): String {
+        if (!number.isFinite()) return number.toString()
+        val decimalFormatter = DecimalFormat("#,##0.00").apply {
+            decimalFormatSymbols = DecimalFormatSymbols(Locale.ROOT).apply {
+                groupingSeparator = ' '
+                decimalSeparator = '.'
+            }
+            roundingMode = RoundingMode.HALF_UP
+        }
+        return decimalFormatter.format(BigDecimal.valueOf(number))
     }
 }

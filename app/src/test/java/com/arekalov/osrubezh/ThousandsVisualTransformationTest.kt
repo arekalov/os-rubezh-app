@@ -43,4 +43,13 @@ class ThousandsVisualTransformationTest {
         assertEquals("0", NumberFormatter.format(0.000000001))
         assertEquals("1 234 567.89", NumberFormatter.format(1234567.89))
     }
+
+    @Test fun economicsNumbersAlwaysHaveTwoDecimalsAndRoundHalfUp() {
+        assertEquals("0.00", NumberFormatter.formatTwoDecimals(0.0))
+        assertEquals("1 234.50", NumberFormatter.formatTwoDecimals(1234.5))
+        assertEquals("2.68", NumberFormatter.formatTwoDecimals(2.675))
+        assertEquals("-2.68", NumberFormatter.formatTwoDecimals(-2.675))
+        assertEquals("100.00", NumberFormatter.formatTwoDecimals(99.995))
+        assertEquals("478 714.26", NumberFormatter.formatTwoDecimals(478714.2614050705))
+    }
 }

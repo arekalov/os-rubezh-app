@@ -96,7 +96,7 @@ fun EconomicsScreen(task: EconomicsTask) {
         error?.let { message -> item { Text(message, color = MaterialTheme.colors.error) } }
         result?.let { answer ->
             item {
-                ResultCard("Ответ", "${NumberFormatter.format(answer.answer)} ${answer.unit}")
+                ResultCard("Ответ", "${NumberFormatter.formatTwoDecimals(answer.answer)} ${answer.unit}")
             }
             item {
                 CalculatorButton(if (showDetails) "Скрыть детали" else "Подробнее", {
@@ -109,7 +109,7 @@ fun EconomicsScreen(task: EconomicsTask) {
                         val content = listOfNotNull(
                             step.formula,
                             step.substitution,
-                            "= ${NumberFormatter.format(step.value)}"
+                            "= ${NumberFormatter.formatTwoDecimals(step.value)}"
                         ).joinToString("\n")
                         ResultCard(step.label, content)
                     }

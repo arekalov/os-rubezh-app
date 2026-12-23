@@ -78,7 +78,7 @@ class EconomicsFormTest {
     }
 
     @Test fun pertProjectCost() {
-        assertFormAnswer(EconomicsTask.PERT, 478714.0, mapOf(
+        assertFormAnswer(EconomicsTask.PERT, 478714.2614050705, mapOf(
             "rate" to "5400",
             "o0" to "16", "m0" to "32", "p0" to "64",
             "o1" to "2", "m1" to "6", "p1" to "32",
@@ -204,7 +204,7 @@ class EconomicsFormTest {
         assertTrue(fields.single { it.key == "count" }.options.isEmpty())
         assertFalse(fields.single { it.key == "count" }.decimal)
         assertEquals(7, fields.count { it.key.startsWith("o") })
-        assertFormAnswer(EconomicsTask.PERT, 17812.0, inputs)
+        assertFormAnswer(EconomicsTask.PERT, 17812.417977731253, inputs)
     }
 
     @Test fun invalidCountsAreSafeWhileEditingAndPreventCalculation() {

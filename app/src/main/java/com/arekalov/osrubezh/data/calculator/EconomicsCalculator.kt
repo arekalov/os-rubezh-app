@@ -1,7 +1,6 @@
 package com.arekalov.osrubezh.data.calculator
 
 import com.arekalov.osrubezh.presentation.utils.NumberFormatter
-import kotlin.math.roundToLong
 import kotlin.math.sqrt
 
 data class EconomicsStep(
@@ -22,7 +21,7 @@ data class Expense(val amount: Double, val kind: VatKind)
 data class PertEstimate(val optimistic: Double, val likely: Double, val pessimistic: Double)
 
 object EconomicsCalculator {
-    private fun format(value: Double): String = NumberFormatter.format(value)
+    private fun format(value: Double): String = NumberFormatter.formatTwoDecimals(value)
 
     private fun sumExpression(steps: List<EconomicsStep>): String =
         steps.joinToString(" + ") { format(it.value) }.ifEmpty { "0" }
@@ -129,7 +128,6 @@ object EconomicsCalculator {
         val deviation = sqrt(variance)
         val hours = mean + 2 * deviation
         val cost = hourlyRate * hours
-        val answer = cost.roundToLong().toDouble()
         val details = buildList {
             requirementSteps.forEach { (expected, varianceStep) ->
                 add(expected)
@@ -141,11 +139,10 @@ object EconomicsCalculator {
             add(EconomicsStep("СКО проекта", "√(Σ σ²)", deviation, "√(${format(variance)})"))
             add(EconomicsStep("E95, чел.ч", "E + 2 × СКО", hours,
                 "${format(mean)} + 2 × ${format(deviation)}"))
-            add(EconomicsStep("Стоимость до округления", "E95 × стоимость чел.ч", cost,
+            add(EconomicsStep("Стоимость", "E95 × стоимость чел.ч", cost,
                 "${format(hours)} × ${format(hourlyRate)}"))
-            add(EconomicsStep("Стоимость", "Округление до целого", answer, "round(${format(cost)})"))
         }
-        return EconomicsResult(answer, details)
+        return EconomicsResult(cost, details)
     }
 
     fun refund(contract: Double, deposit: Double, doubleDeposit: Boolean, dailyPercent: Double,
